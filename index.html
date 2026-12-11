@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COVID-19 outcome prediction · Model comparison</title>
+<meta name="description" content="Five machine learning classifiers (KNN, logistic regression, random forest, SVM) compared on a COVID-19 symptom survey of 5,434 people. Machine Learning and Data Science project, Birzeit University.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E1B2C'/%3E%3Crect x='7' y='17' width='4' height='8' rx='1' fill='%2399D5CF'/%3E%3Crect x='14' y='11' width='4' height='14' rx='1' fill='%2399D5CF'/%3E%3Crect x='21' y='7' width='4' height='18' rx='1' fill='%23F2785C'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#F5F7F8;--card:#fff;--ink:#0E1B2C;--soft:#4A5668;--mute:#8692A3;--line:#DFE5EA;--teal:#0F766E;--teal-2:#99D5CF;--pos:#E4572E;--neg:#2F6FDE}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{scroll-behavior:smooth}
+body{font-family:"Public Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;font-size:16px}
+a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{width:min(1180px,100% - 2.5rem);margin-inline:auto}
+.top{background:var(--ink);color:#fff}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;height:58px;gap:1rem}
+.top b{font-weight:700}
+.top nav{display:flex;gap:1.3rem;font-size:.93rem}
+.top nav a{text-decoration:none;opacity:.75}.top nav a:hover{opacity:1}
+@media(max-width:640px){.top nav a:not(:last-child){display:none}}
+h1{font-size:clamp(2rem,1.3rem + 3vw,3.2rem);line-height:1.05;letter-spacing:-.025em;font-weight:800;max-width:20ch}
+h2{font-size:clamp(1.55rem,1.2rem + 1.4vw,2.2rem);line-height:1.1;letter-spacing:-.02em;font-weight:800;margin-bottom:.5rem}
+h3{font-size:1.02rem;font-weight:700}
+.lede{color:var(--soft);max-width:64ch;font-size:1.06rem;margin-top:.7rem}
+.hero{padding:2.2rem 0 3rem}
+section.block{padding:clamp(2.8rem,6vw,4.5rem) 0;border-top:1px solid var(--line)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.15rem}
+.disclaimer{display:flex;gap:.7rem;align-items:flex-start;background:#FFF4EC;border:1px solid #F7D3BD;color:#7A3412;border-radius:12px;padding:.8rem 1rem;font-size:.92rem;margin-top:1.3rem;max-width:760px}
+.disclaimer b{color:#5C2408}
+
+.try{display:grid;gap:1.2rem;margin-top:1.5rem}
+.sym{display:grid;gap:.55rem;margin-top:.8rem}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.7rem .9rem;border:1.5px solid var(--line);border-radius:12px;background:#fff;text-align:left;min-height:52px;width:100%}
+.sw:hover{border-color:var(--ink)}
+.sw .knob{width:44px;height:26px;border-radius:99px;background:#D3DAE1;position:relative;flex:none;transition:background .15s}
+.sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw[aria-pressed="true"]{border-color:var(--teal);background:#F0FAF8}
+.sw[aria-pressed="true"] .knob{background:var(--teal)}
+.sw[aria-pressed="true"] .knob::after{transform:translateX(18px)}
+.sw span{font-weight:600}
+.sw small{display:block;font-weight:400;color:var(--mute);font-size:.82rem}
+.quick{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem}
+.chip{padding:.4rem .8rem;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:.88rem;font-weight:600}
+.chip:hover{border-color:var(--ink)}
+
+.probs{display:grid;gap:.75rem;margin-top:.8rem}
+.prob{display:grid;grid-template-columns:minmax(0,9.5rem) 1fr 4rem;gap:.8rem;align-items:center}
+.prob .n{font-weight:600;font-size:.95rem}
+.prob .track{height:16px;border-radius:99px;background:#EAEFF3;overflow:hidden;position:relative}
+.prob .track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#fff}
+.prob .fill{height:100%;border-radius:99px;transition:width .3s ease,background .3s}
+.prob .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.verdict{margin-top:1rem;padding:.9rem 1rem;border-radius:12px;background:var(--bg);font-size:.95rem;color:var(--soft)}
+.verdict b{color:var(--ink)}
+.scale{display:flex;justify-content:space-between;font-size:.78rem;color:var(--mute);margin:.2rem 0 0 calc(9.5rem + .8rem);margin-right:calc(4rem + .8rem)}
+
+.metrics{margin-top:1.5rem;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.95rem;min-width:640px}
+th,td{padding:.7rem .6rem;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:.82rem;color:var(--soft);font-weight:600}
+tr.best td{background:#F0FAF8}
+td .bar{display:inline-block;height:8px;border-radius:4px;background:var(--teal);vertical-align:middle;margin-right:.5rem}
+tr.base td{color:var(--mute)}
+
+.two{display:grid;gap:1.2rem;margin-top:1.4rem}
+.fig{position:relative;height:340px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}
+.lg{display:inline-flex;align-items:center;gap:.4rem;font-size:.85rem;padding:.3rem .65rem;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:600}
+.lg i{width:12px;height:4px;border-radius:2px;display:inline-block}
+.lg[aria-pressed="false"]{opacity:.45}
+.cmsel{display:flex;flex-wrap:wrap;gap:.4rem;margin:.7rem 0 1rem}
+.cmsel button{padding:.4rem .75rem;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:.86rem;font-weight:600}
+.cmsel button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:.4rem;max-width:420px}
+.cm .h{font-size:.8rem;color:var(--soft);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600}
+.cm .c{border-radius:10px;padding:.9rem .5rem;text-align:center}
+.cm .c b{display:block;font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums}
+.cm .c span{font-size:.78rem}
+.cmnote{font-size:.9rem;color:var(--soft);margin-top:.9rem;max-width:52ch}
+
+.feats{display:grid;gap:.45rem;margin-top:1.2rem}
+.ft{display:grid;grid-template-columns:minmax(0,15rem) 1fr 3.5rem;gap:.8rem;align-items:center;font-size:.93rem}
+.ft .bars{position:relative;height:14px}
+.ft .bars::before{content:"";position:absolute;left:25%;top:-4px;bottom:-4px;width:1px;background:#B9C3CE}
+.ft .b{position:absolute;top:0;height:100%;border-radius:3px}
+.ft .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+.ft.top5 .n{font-weight:700}
+.ft.top5 .n::after{content:"used";margin-left:.45rem;font-size:.72rem;font-weight:700;color:var(--teal);background:#E2F4F1;padding:.1rem .45rem;border-radius:99px;vertical-align:1px}
+.ft.flat .n,.ft.flat .v{color:var(--mute)}
+.note{font-size:.88rem;color:var(--mute);margin-top:.9rem;max-width:80ch}
+.steps{display:grid;gap:1rem;margin-top:1.4rem}
+.step p{color:var(--soft);font-size:.95rem;margin-top:.3rem}
+.cta{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1.6rem}
+.btn{display:inline-flex;align-items:center;padding:.65rem 1.1rem;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:600;text-decoration:none;min-height:44px}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.foot{padding:2rem 0;border-top:1px solid var(--line);color:var(--mute);font-size:.9rem}
+.foot .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+@media(min-width:900px){
+  .try{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+  .two{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  .steps{grid-template-columns:repeat(4,1fr)}
+}
+@media(max-width:520px){
+  .prob{grid-template-columns:minmax(0,6.8rem) 1fr 3.4rem;gap:.55rem}
+  .scale{margin-left:calc(6.8rem + .55rem);margin-right:calc(3.4rem + .55rem)}
+  .ft{grid-template-columns:minmax(0,9rem) 1fr 3rem;font-size:.86rem}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b>COVID-19 outcome prediction</b><nav><a href="#results">Results</a><a href="#data">Data</a><a href="https://github.com/rama-alaqra/covid19-outcome-prediction">GitHub</a></nav></div></header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <h1>Five classifiers, one symptom survey.</h1>
+      <p class="lede">KNN, logistic regression, random forest and SVM trained on answers from 5,434 people to predict a COVID-19 diagnosis from their five most common symptoms. Switch symptoms on and off to see how each model responds.</p>
+      <div class="disclaimer" role="note"><span aria-hidden="true">⚠</span><div><b>Not a medical tool.</b> This is a student machine learning project on a public survey dataset. It can't tell you whether you have COVID-19. If you feel unwell, take a test or talk to a doctor.</div></div>
+
+      <div class="try">
+        <div class="card">
+          <h3>Symptoms</h3>
+          <div class="sym" id="sym"></div>
+          <div class="quick">
+            <button class="chip" data-p="0">None</button>
+            <button class="chip" data-p="31">All five</button>
+            <button class="chip" data-p="20">Cough + sore throat</button>
+          </div>
+        </div>
+        <div class="card" aria-live="polite">
+          <h3>Probability of a positive diagnosis, by model</h3>
+          <div class="probs" id="probs"></div>
+          <div class="scale"><span>0%</span><span>50%</span><span>100%</span></div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="results">
+    <div class="wrap">
+      <h2>How the models compare</h2>
+      <p class="lede">Scores on the 1,631 people held out for testing (30% split, random_state 42). Always guessing “positive” already gets 80.6% here, because 81% of the survey is positive, so ROC-AUC and the confusion matrix say more than accuracy alone.</p>
+      <div class="card metrics"><table>
+        <thead><tr><th>Model</th><th>Test accuracy</th><th>Training accuracy</th><th>ROC-AUC</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
+        <tbody id="mrows"></tbody>
+      </table></div>
+      <p class="note">The report quotes training accuracy (88.25% to 93.56%). Test accuracy is the fairer comparison, because it is measured on people the models never saw. ROC-AUC uses each model's predicted probabilities.</p>
+
+      <div class="two">
+        <div class="card">
+          <h3>ROC curves</h3>
+          <div class="fig"><svg id="roc" aria-label="ROC curves for the five models"></svg></div>
+          <div class="legend" id="rocLegend"></div>
+        </div>
+        <div class="card">
+          <h3>Confusion matrix</h3>
+          <div class="cmsel" id="cmsel"></div>
+          <div class="cm" id="cm"></div>
+          <p class="cmnote" id="cmnote"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="data">
+    <div class="wrap">
+      <h2>Which answers matter</h2>
+      <p class="lede">Correlation of each survey answer with a positive diagnosis. The models use the five answers people said “yes” to most often. Masks and market sanitisation were “no” for everyone, so they carry no information and were dropped.</p>
+      <div class="card"><div class="feats" id="feats"></div></div>
+      <p class="note">Bars show Pearson correlation with the COVID-19 label, from −0.1 to 0.5. Sore throat, dry cough, travel abroad and breathing problems are the strongest signals. Running nose, one of the five most common answers, has almost no link to the diagnosis.</p>
+
+      <div class="steps">
+        <div class="card step"><h3>Explore</h3><p>5,434 rows, 21 yes/no columns, no missing values. 80.7% of people are positive.</p></div>
+        <div class="card step"><h3>Visualise</h3><p>Count plots per symptom split by diagnosis, and a correlation heatmap of all answers.</p></div>
+        <div class="card step"><h3>Train</h3><p>KNN (k = 1 and 3) as baselines, logistic regression, and grid-searched random forest and SVM with 5-fold cross-validation.</p></div>
+        <div class="card step"><h3>Evaluate</h3><p>Accuracy, ROC-AUC, precision, recall, F1, confusion matrices and ROC curves.</p></div>
+      </div>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/rama-alaqra/covid19-outcome-prediction">View on GitHub</a>
+        <a class="btn" href="https://github.com/rama-alaqra/covid19-outcome-prediction/blob/main/Copy_of_Untitled4.ipynb">Open the notebook</a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="foot"><div class="wrap"><span>ENCS5341 Machine Learning and Data Science · Rama Alaqra &amp; Ameer Zedany · Birzeit University, 2024</span><span>Data: COVID-19 symptoms survey (Kaggle)</span></div></footer>
+
+<script>const R={"features":["Dry Cough","Fever","Sore throat","Breathing Problem","Running Nose"],"n":5434,"pos":4383,"ntest":1631,"models":{"KNN (k=1)":{"train_acc":0.8824612148303971,"test_acc":0.8816676885346413,"auc_label":0.8412703951484815,"auc_prob":0.8412703951484815,"prec":0.9438291139240507,"rec":0.9072243346007605,"f1":0.925164792555254,"cm":[[245,71],[122,1193]],"roc":[[0.0,0.0],[0.2247,0.9072],[1.0,1.0]],"grid":[0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,1.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0,1.0],"best":null,"secs":0.05},"KNN (k=3)":{"train_acc":0.9342624244017881,"test_acc":0.9251992642550583,"auc_label":0.8346091832314579,"auc_prob":0.894717716705973,"prec":0.9288281811646297,"rec":0.9825095057034221,"f1":0.9549150036954915,"cm":[[217,99],[23,1292]],"roc":[[0.0,0.0],[0.1614,0.87],[0.3133,0.9825],[0.3449,0.9924],[1.0,1.0]],"grid":[0.0,0.0,0.3333,1.0,0.0,0.0,0.3333,0.6667,0.0,0.0,0.0,0.3333,0.0,0.0,1.0,0.6667,0.0,0.0,1.0,0.6667,0.0,0.3333,1.0,1.0,0.6667,1.0,1.0,0.6667,1.0,1.0,1.0,1.0],"best":null,"secs":0.0},"Logistic regression":{"train_acc":0.9205890086773599,"test_acc":0.9074187614960147,"auc_label":0.8007436107233961,"auc_prob":0.9198681234056889,"prec":0.9157142857142857,"rec":0.9749049429657795,"f1":0.9443830570902394,"cm":[[198,118],[33,1282]],"roc":[[0.0,0.0],[0.0,0.1901],[0.0348,0.4814],[0.0601,0.5338],[0.0601,0.5726],[0.0854,0.6],[0.1203,0.6395],[0.1203,0.7331],[0.1203,0.8228],[0.1329,0.8707],[0.1646,0.9042],[0.1962,0.9316],[0.2373,0.9316],[0.2468,0.9316],[0.2943,0.9551],[0.3418,0.9726],[0.3639,0.9749],[0.3734,0.9749],[0.3892,0.981],[0.4082,0.981],[0.5063,0.9856],[0.5886,0.9863],[0.6266,0.9886],[0.6329,0.9924],[0.6329,1.0],[0.6994,1.0],[0.7753,1.0],[0.8671,1.0],[1.0,1.0]],"grid":[0.0213,0.0169,0.179,0.1472,0.131,0.1066,0.6021,0.545,0.1037,0.0839,0.5373,0.479,0.4453,0.3886,0.8896,0.8645,0.24,0.2,0.7602,0.7151,0.6867,0.6343,0.9565,0.9457,0.6272,0.5711,0.9441,0.9304,0.9211,0.9024,0.9915,0.9893],"best":null,"secs":0.01},"Random forest":{"train_acc":0.9355771759137523,"test_acc":0.9251992642550583,"auc_label":0.8285989315108052,"auc_prob":0.9541608509409444,"prec":0.9257673090649536,"rec":0.9863117870722433,"f1":0.9550810014727541,"cm":[[212,104],[18,1297]],"roc":[[0.0,0.0],[0.0,0.4198],[0.0348,0.711],[0.0475,0.7589],[0.0728,0.7863],[0.0981,0.8388],[0.1139,0.8525],[0.1456,0.8859],[0.1614,0.8996],[0.1962,0.9392],[0.2437,0.9567],[0.2658,0.9589],[0.3133,0.9825],[0.3196,0.9863],[0.3291,0.9863],[0.3449,0.9924],[0.3829,0.9947],[0.481,0.9992],[0.5633,1.0],[0.6962,1.0],[1.0,1.0]],"grid":[0.0,0.0071,0.5908,1.0,0.0718,0.2937,0.8155,0.7093,0.0,0.0,0.0,0.4406,0.0,0.1471,0.9625,0.8457,0.0912,0.204,0.8708,0.8432,0.0,0.5294,0.9054,1.0,0.709,0.7179,0.9258,0.776,1.0,1.0,1.0,0.9693],"best":{"criterion":"gini","max_depth":5,"max_features":"sqrt","n_estimators":200},"secs":77.88},"SVM (RBF)":{"train_acc":0.9353142256113595,"test_acc":0.927038626609442,"auc_label":0.8333457669538432,"auc_prob":0.8679260720989556,"prec":0.9277539341917024,"rec":0.9863117870722433,"f1":0.9561371175820126,"cm":[[215,101],[18,1297]],"roc":[[0.0,0.0],[0.0,0.1901],[0.0475,0.2137],[0.0633,0.2274],[0.0981,0.5186],[0.1329,0.5582],[0.1329,0.5658],[0.1456,0.6137],[0.1709,0.6411],[0.193,0.6433],[0.193,0.7369],[0.2184,0.7894],[0.2342,0.803],[0.2405,0.8068],[0.288,0.8243],[0.288,0.8631],[0.288,0.9529],[0.3196,0.9863],[0.3291,0.9863],[0.3449,0.9924],[0.3861,0.9924],[0.4241,0.9947],[0.4335,0.9947],[0.5316,0.9992],[0.6139,1.0],[0.6329,1.0],[0.7247,1.0],[0.8576,1.0],[0.9241,1.0],[1.0,1.0]],"grid":[0.0558,0.0496,0.9305,0.9306,0.0119,0.0176,0.9284,0.9306,0.0123,0.0098,0.1061,0.1127,0.1058,0.1061,0.9306,0.9305,0.106,0.1061,0.9306,0.9305,0.1061,0.1944,0.9305,0.9305,0.9306,0.9305,0.9306,0.9306,0.9306,0.9305,0.9588,0.9306],"best":{"C":100,"gamma":0.1,"kernel":"rbf"},"secs":84.24}},"eda":{"Breathing Problem":{"yes":3620,"pos_if_yes":0.9306629834254143,"pos_if_no":0.5589856670341786,"corr":0.4437638186314184},"Fever":{"yes":4273,"pos_if_yes":0.8792417505265622,"pos_if_no":0.5391903531438416,"corr":0.35289054851171037},"Dry Cough":{"yes":4307,"pos_if_yes":0.9003947062920826,"pos_if_no":0.44809228039041704,"corr":0.46429201820459487},"Sore throat":{"yes":3953,"pos_if_yes":0.9281558310144195,"pos_if_no":0.48210668467251855,"corr":0.5028478014363807},"Running Nose":{"yes":2952,"pos_if_yes":0.8045392953929539,"pos_if_no":0.8090249798549557,"corr":-0.00565718905428358},"Asthma":{"yes":2514,"pos_if_yes":0.8448687350835322,"pos_if_no":0.7736301369863013,"corr":0.08992953202973766},"Chronic Lung Disease":{"yes":2565,"pos_if_yes":0.7828460038986355,"pos_if_no":0.8278145695364238,"corr":-0.05683696779252448},"Headache":{"yes":2736,"pos_if_yes":0.7956871345029239,"pos_if_no":0.8176426982950333,"corr":-0.027793069893993445},"Heart Disease":{"yes":2523,"pos_if_yes":0.8180737217598097,"pos_if_no":0.7966334592923394,"corr":0.027072149037244867},"Diabetes":{"yes":2588,"pos_if_yes":0.8234157650695518,"pos_if_no":0.7912860154602952,"corr":0.04062747498627888},"Hyper Tension":{"yes":2663,"pos_if_yes":0.8479158843409689,"pos_if_no":0.7668711656441718,"corr":0.10257498731862247},"Fatigue":{"yes":2821,"pos_if_yes":0.7897908543069834,"pos_if_no":0.8247225411404516,"corr":-0.04418793562174211},"Gastrointestinal":{"yes":2551,"pos_if_yes":0.8051744413955312,"pos_if_no":0.8078390565383281,"corr":-0.0033668591530677783},"Abroad travel":{"yes":2451,"pos_if_yes":1.0,"pos_if_no":0.6476701307408649,"corr":0.44387496557955347},"Contact with COVID Patient":{"yes":2726,"pos_if_yes":0.9471753484959647,"pos_if_no":0.6650664697193501,"corr":0.35712225669080866},"Attended Large Gathering":{"yes":2510,"pos_if_yes":0.9729083665338646,"pos_if_no":0.6638166894664843,"corr":0.3901447457759522},"Visited Public Exposed Places":{"yes":2820,"pos_if_yes":0.8521276595744681,"pos_if_no":0.7574598316755929,"corr":0.11975472699396993},"Family working in Public Exposed Places":{"yes":2262,"pos_if_yes":0.8815207780725022,"pos_if_no":0.7531525851197982,"corr":0.16020764037089538},"Wearing Masks":{"yes":0,"pos_if_yes":null,"pos_if_no":0.8065881486934119,"corr":null},"Sanitization from Market":{"yes":0,"pos_if_yes":null,"pos_if_no":0.8065881486934119,"corr":null}}};</script>
+<script>
+{
+const NS="http://www.w3.org/2000/svg";
+const NAMES=Object.keys(R.models), COL=["#9AA6B5","#2F6FDE","#7C3AED","#0F766E","#E4572E"];
+const F=R.features, HINT={"Dry Cough":"","Fever":"","Sore throat":"","Breathing Problem":"","Running Nose":""};
+let state=[1,1,0,0,0];
+
+/* symptom switches */
+const sym=document.getElementById("sym");
+F.forEach((f,i)=>{
+  const b=document.createElement("button"); b.className="sw"; b.type="button";
+  b.innerHTML=`<span>${f}<small>${R.eda[f].yes.toLocaleString()} of ${R.n.toLocaleString()} said yes</small></span><i class="knob" aria-hidden="true"></i>`;
+  b.addEventListener("click",()=>{state[i]=state[i]?0:1;render();});
+  sym.appendChild(b);
+});
+document.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{const p=+c.dataset.p;state=F.map((_,i)=>(p>>(4-i))&1);render();}));
+
+/* probability bars */
+const probs=document.getElementById("probs");
+NAMES.forEach((n,k)=>probs.insertAdjacentHTML("beforeend",`<div class="prob"><span class="n">${n}</span><div class="track"><div class="fill"></div></div><span class="v">–</span></div>`));
+function render(){
+  [...sym.children].forEach((b,i)=>b.setAttribute("aria-pressed",state[i]?"true":"false"));
+  const idx=state.reduce((s,v,i)=>s+v*(1<<(4-i)),0);
+  let pos=0;
+  NAMES.forEach((n,k)=>{const p=R.models[n].grid[idx], row=probs.children[k];
+    row.querySelector(".fill").style.width=(p*100)+"%";
+    row.querySelector(".fill").style.background=p>=.5?"var(--pos)":"var(--neg)";
+    row.querySelector(".v").textContent=Math.round(p*100)+"%"; if(p>=.5)pos++;});
+  const on=state.reduce((a,b)=>a+b,0);
+  document.getElementById("verdict").innerHTML=`<b>${pos} of 5 models</b> predict positive for ${on===0?"someone with none of these symptoms":"this combination ("+on+" symptom"+(on>1?"s":"")+")"}. Above 50% counts as positive. KNN with k = 1 only gives 0% or 100%, because it copies its single nearest neighbour.`;
+}
+render();
+
+/* metrics table */
+const best=NAMES.reduce((a,b)=>R.models[b].test_acc>R.models[a].test_acc?b:a);
+const pct=v=>(v*100).toFixed(2)+"%";
+document.getElementById("mrows").innerHTML=NAMES.map(n=>{const m=R.models[n];
+  return `<tr class="${n===best?"best":""}"><td>${n}${m.best?`<br><small style="color:var(--mute)">${Object.entries(m.best).map(([k,v])=>k.replace("n_estimators","trees").replace("max_depth","depth").replace("max_features","features")+" "+v).join(", ")}</small>`:""}</td><td><span class="bar" style="width:${((m.test_acc-.8)/.15*60).toFixed(0)}px"></span><b>${pct(m.test_acc)}</b></td><td>${pct(m.train_acc)}</td><td>${pct(m.auc_prob)}</td><td>${pct(m.prec)}</td><td>${pct(m.rec)}</td><td>${pct(m.f1)}</td></tr>`;}).join("")
+  +`<tr class="base"><td>Always predict “positive”</td><td>80.63%</td><td>–</td><td>50.00%</td><td>80.63%</td><td>100.00%</td><td>89.28%</td></tr>`;
+
+/* ROC */
+const roc=document.getElementById("roc"), shown=NAMES.map(()=>true);
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e;}
+function drawRoc(){
+  roc.innerHTML=""; const W=roc.clientWidth||500,H=roc.clientHeight||340,m={l:44,r:12,t:10,b:38};
+  const sx=v=>m.l+v*(W-m.l-m.r), sy=v=>H-m.b-v*(H-m.t-m.b);
+  [0,.25,.5,.75,1].forEach(t=>{el("line",{x1:sx(0),x2:sx(1),y1:sy(t),y2:sy(t),stroke:"#EDF1F4"},roc);
+    el("text",{x:m.l-7,y:sy(t)+4,"text-anchor":"end","font-size":11,fill:"#8692A3"},roc).textContent=t;
+    el("text",{x:sx(t),y:H-m.b+15,"text-anchor":"middle","font-size":11,fill:"#8692A3"},roc).textContent=t;});
+  el("text",{x:(sx(0)+sx(1))/2,y:H-4,"text-anchor":"middle","font-size":12,fill:"#4A5668"},roc).textContent="False positive rate";
+  el("text",{x:12,y:(sy(0)+sy(1))/2,"text-anchor":"middle","font-size":12,fill:"#4A5668",transform:`rotate(-90 12 ${(sy(0)+sy(1))/2})`},roc).textContent="True positive rate";
+  el("line",{x1:sx(0),y1:sy(0),x2:sx(1),y2:sy(1),stroke:"#B9C3CE","stroke-dasharray":"5 5"},roc);
+  NAMES.forEach((n,k)=>{ if(!shown[k]) return;
+    el("path",{d:R.models[n].roc.map((p,i)=>(i?"L":"M")+sx(p[0]).toFixed(1)+","+sy(p[1]).toFixed(1)).join(""),fill:"none",stroke:COL[k],"stroke-width":2.6,"stroke-linejoin":"round"},roc);});
+}
+const rl=document.getElementById("rocLegend");
+NAMES.forEach((n,k)=>{const b=document.createElement("button");b.className="lg";b.setAttribute("aria-pressed","true");
+  b.innerHTML=`<i style="background:${COL[k]}"></i>${n} · AUC ${(R.models[n].auc_prob*100).toFixed(1)}`;
+  b.addEventListener("click",()=>{shown[k]=!shown[k];b.setAttribute("aria-pressed",shown[k]);drawRoc();});rl.appendChild(b);});
+drawRoc(); new ResizeObserver(drawRoc).observe(roc);
+
+/* confusion matrix */
+const cmsel=document.getElementById("cmsel"); let cur=best;
+NAMES.forEach(n=>{const b=document.createElement("button");b.textContent=n;b.addEventListener("click",()=>{cur=n;drawCm();});cmsel.appendChild(b);});
+function drawCm(){
+  [...cmsel.children].forEach(b=>b.setAttribute("aria-pressed",b.textContent===cur?"true":"false"));
+  const [[tn,fp],[fn,tp]]=R.models[cur].cm, mx=Math.max(tn,fp,fn,tp);
+  const cell=(v,lab,good)=>`<div class="c" style="background:${good?`rgba(15,118,110,${.12+.5*v/mx})`:`rgba(228,87,46,${.1+.6*v/Math.max(fp,fn,1)})`};color:${good&&v/mx>.6?"#fff":"var(--ink)"}"><b>${v.toLocaleString()}</b><span>${lab}</span></div>`;
+  document.getElementById("cm").innerHTML=`<div></div><div class="h">Predicted negative</div><div class="h">Predicted positive</div>
+    <div class="h" style="writing-mode:vertical-rl;transform:rotate(180deg)">Negative</div>${cell(tn,"true negative",true)}${cell(fp,"false positive",false)}
+    <div class="h" style="writing-mode:vertical-rl;transform:rotate(180deg)">Positive</div>${cell(fn,"false negative",false)}${cell(tp,"true positive",true)}`;
+  document.getElementById("cmnote").textContent=`${cur} misses ${fn} of ${fn+tp} positive people and wrongly flags ${fp} of ${tn+fp} negative people. `+(fp>fn?"Most of its errors are false alarms.":"Most of its errors are missed cases.");
+}
+drawCm();
+
+/* feature correlations */
+const ents=Object.entries(R.eda).sort((a,b)=>(b[1].corr??-9)-(a[1].corr??-9));
+const sc=v=>(v+0.1)/0.6*100;
+document.getElementById("feats").innerHTML=ents.map(([n,v])=>{
+  if(v.corr===null) return `<div class="ft flat"><span class="n">${n}</span><span class="bars"></span><span class="v">–</span></div>`;
+  const z=sc(0), x=sc(v.corr), l=Math.min(z,x), w=Math.abs(x-z);
+  return `<div class="ft ${F.includes(n)?"top5":""}"><span class="n">${n}</span><span class="bars"><span class="b" style="left:${l}%;width:${w}%;background:${v.corr>=0?"var(--teal)":"#B9C3CE"}"></span></span><span class="v">${(Math.abs(v.corr)<0.005?0:v.corr).toFixed(2)}</span></div>`;}).join("");
+}
+</script>
+</body>
+</html>
